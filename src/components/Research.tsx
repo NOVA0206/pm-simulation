@@ -29,26 +29,16 @@ export function Baseline({ stats }: { stats: WorkshopStats }) {
 export function CompanyBrief({ topic }: { topic: TopicId }) {
   const t = getTopic(topic);
   return (
-    <div className="space-y-3">
-      <div className="rounded-xl border border-slate-700/60 bg-slate-950/50 p-3.5 text-left">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xl" aria-hidden="true">{t.emoji}</span>
-          <h3 className="text-base font-bold text-white">{t.companyName}</h3>
-          <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${t.badgeClass}`}>{t.name}</span>
-        </div>
-        <p className="mt-1.5 text-sm text-slate-300">{t.situation}</p>
-        <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-200">
-          <strong>Core challenge:</strong> {t.challenge}
-        </p>
+    <div className="rounded-xl border border-slate-700/60 bg-slate-950/50 p-3.5 text-left">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xl" aria-hidden="true">{t.emoji}</span>
+        <h3 className="text-base font-bold text-white">{t.companyName}</h3>
+        <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${t.badgeClass}`}>{t.name}</span>
       </div>
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {t.metrics.map((m) => (
-          <div key={m.label} className="rounded-xl border border-slate-700/60 bg-slate-900/60 p-3 text-left">
-            <dt className="text-xs text-slate-400">{m.label}</dt>
-            <dd className="text-lg font-bold text-sky-200">{m.value}</dd>
-          </div>
-        ))}
-      </dl>
+      <p className="mt-1.5 text-sm text-slate-300">{t.situation}</p>
+      <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-200">
+        <strong>Core challenge:</strong> {t.challenge}
+      </p>
     </div>
   );
 }

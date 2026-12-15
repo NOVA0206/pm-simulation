@@ -35,14 +35,28 @@ export function must<T>(res: { data: T; error: { message: string; code?: string 
 }
 
 export async function activeSession() {
-  const existing = must(
+  let session = must(
     await db().from("workshop_sessions").select("*").eq("is_active", true).maybeSingle(),
   );
-  if (existing) return existing;
+  if (!session) {
+    // Self-heal if no active session exists yet (e.g. fresh DB or manually cleared table).
+    must(await db().rpc("create_workshop_session"));
+    session = must(await db().from("workshop_sessions").select("*").eq("is_active", true).single());
+  }
 
-  // Self-heal if no active session exists yet (e.g. fresh DB or manually cleared table).
-  await db().rpc("create_workshop_session");
-  return must(await db().from("workshop_sessions").select("*").eq("is_active", true).single());
+  // Self-heal if any of the 5 rounds are missing for the active session.
+  const existingRounds = must(await db().from("rounds").select("number").eq("session_id", session.id));
+  if (existingRounds.length < 5) {
+    const have = new Set(existingRounds.map((r: { number: number }) => r.number));
+    const missing = [1, 2, 3, 4, 5]
+      .filter((n) => !have.has(n))
+      .map((number) => ({ session_id: session.id, number }));
+    if (missing.length) {
+      must(await db().from("rounds").upsert(missing, { onConflict: "session_id,number", ignoreDuplicates: true }));
+    }
+  }
+
+  return session;
 }
 
 /** Tells open pages to refetch. Carries no data, and polling covers any missed message. */
