@@ -1,10 +1,10 @@
--- CampusMate Championship: schema. Run on a fresh Supabase project, in file order.
+-- Product Wars 2026: schema. Run on a fresh Supabase project, in file order.
 
 create extension if not exists pgcrypto;
 
 create table public.workshop_sessions (
   id uuid primary key default gen_random_uuid(),
-  title text not null default 'CampusMate Product Management Championship',
+  title text not null default 'Product Wars 2026 — 7 Industries. 1 Championship.',
   is_active boolean not null default true,
   status text not null default 'setup' check (status in ('setup','running','paused','finished')),
   registration_open boolean not null default false,
@@ -21,6 +21,7 @@ create table public.teams (
   session_id uuid not null references public.workshop_sessions(id) on delete cascade,
   name text not null check (char_length(name) between 2 and 40),
   name_key text not null,
+  topic text not null default 'food' check (topic in ('food','fintech','education','travel','healthcare','marketplace','entertainment')),
   access_code text not null unique,
   is_active boolean not null default true,
   started_at timestamptz,
@@ -53,6 +54,7 @@ create index access_sessions_team on public.team_access_sessions (team_id);
 create table public.surprise_events (
   id uuid primary key default gen_random_uuid(),
   code text not null unique,
+  topic text,
   title text not null,
   scenario text not null,
   response_options jsonb not null default '[]'::jsonb,
@@ -77,6 +79,7 @@ create table public.rounds (
 create table public.feature_catalogue (
   id uuid primary key default gen_random_uuid(),
   code text not null unique,
+  topic text,
   name text not null,
   coin_cost int not null check (coin_cost > 0),
   sort_order int not null default 0

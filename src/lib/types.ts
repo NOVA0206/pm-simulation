@@ -1,5 +1,6 @@
 // API response shapes shared by server and client.
 import type { SubmissionPayload } from "./rounds";
+import type { TopicId } from "./topics";
 
 export type SessionStatus = "setup" | "running" | "paused" | "finished";
 export type RoundStatus = "pending" | "active" | "paused" | "closed";
@@ -17,6 +18,7 @@ export interface EventView {
   title: string;
   scenario: string;
   options: string[];
+  topic?: TopicId | null;
 }
 
 export interface WorkshopStats {
@@ -25,6 +27,14 @@ export interface WorkshopStats {
   teamsStarted: number;
   roundSubmissions: number;
   currentRound: number;
+}
+
+export interface TopicWinner {
+  topic: TopicId;
+  teamId: string;
+  teamName: string;
+  members: string[];
+  total: number;
 }
 
 export interface StudentRoundEvaluation {
@@ -47,7 +57,8 @@ export interface StudentResults {
   ranking: {
     rank: number;
     totalTeams: number;
-    champions: { rank: number; name: string; total: number }[];
+    champions: { rank: number; name: string; topic: TopicId; total: number }[];
+    topicWinners: TopicWinner[];
   } | null;
 }
 
@@ -55,7 +66,7 @@ export interface StudentResults {
 export interface StudentState {
   serverNow: string;
   competition: { status: SessionStatus; currentRound: number; winnersRevealed: boolean };
-  team: { name: string; accessCode: string; members: string[]; started: boolean };
+  team: { name: string; topic: TopicId; accessCode: string; members: string[]; started: boolean };
   stats: WorkshopStats;
   round: RoundClock | null;
   canSubmit: boolean;
@@ -94,6 +105,7 @@ export interface Evaluation {
 export interface AdminTeamRow {
   id: string;
   name: string;
+  topic: TopicId;
   members: string[];
   registeredAt: string;
   started: boolean;
@@ -115,8 +127,9 @@ export interface AdminDashboard {
     winnersRevealed: boolean;
   };
   rounds: (RoundClock & { eventId: string | null })[];
-  events: (EventView & { id: string })[];
+  events: (EventView & { id: string; code?: string })[];
   teams: AdminTeamRow[];
+  topicWinners: TopicWinner[];
   queue: Record<JobStatus, number>;
   coolingDownUntil: string | null;
   lastError: string | null;

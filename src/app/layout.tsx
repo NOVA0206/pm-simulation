@@ -6,8 +6,8 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const display = Space_Grotesk({ subsets: ["latin"], variable: "--font-display" });
 
 export const metadata: Metadata = {
-  title: "CampusMate — Product Management Championship",
-  description: "Your decisions. Your product. Your competition.",
+  title: "Product Wars 2026 — 7 Industries. 1 Championship.",
+  description: "Choose your industry, act as the Product Management team, and compete across 5 real-world rounds.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

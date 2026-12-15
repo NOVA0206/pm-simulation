@@ -48,8 +48,8 @@ export const POST = adminRoute(async (req, admin) => {
           .upsert(
             {
               code: ADAPTIVE_EVENT_CODE,
-              title: "Adaptive choice-based challenge (random per team)",
-              scenario: "Each team automatically receives a random surprise challenge tailored to their Round 1–3 decisions.",
+              title: "Industry-specific surprise crises (automatic per team)",
+              scenario: "Each team automatically receives the surprise crisis crafted for their chosen industry.",
               response_options: [],
               sort_order: 0,
             },

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ConfirmButton, Timer } from "../client";
+import { getTopic, TOPICS } from "@/lib/content";
 import { roundDef } from "@/lib/rounds";
 import type { AdminDashboard } from "@/lib/types";
 
@@ -29,6 +30,11 @@ export function Controls({ data, run, busy, offset }: { data: AdminDashboard; ru
     ["Evaluations done", queue.evaluated + queue.needs_review],
   ];
 
+  const topicCounts = TOPICS.map((t) => ({
+    topic: t,
+    count: teams.filter((team) => team.topic === t.id).length,
+  }));
+
   return (
     <div className="space-y-4">
       <dl className="grid grid-cols-2 gap-2 md:grid-cols-4">
@@ -39,6 +45,17 @@ export function Controls({ data, run, busy, offset }: { data: AdminDashboard; ru
           </div>
         ))}
       </dl>
+
+      <section className="card space-y-2">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300">Teams by Industry</h2>
+        <div className="flex flex-wrap gap-2">
+          {topicCounts.map(({ topic, count }) => (
+            <span key={topic.id} className={`rounded-full border px-3 py-1 text-xs font-semibold ${topic.badgeClass}`}>
+              {topic.emoji} {topic.shortName}: <strong>{count}</strong>
+            </span>
+          ))}
+        </div>
+      </section>
 
       <section className="card space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -86,33 +103,36 @@ export function Controls({ data, run, busy, offset }: { data: AdminDashboard; ru
       </section>
 
       <section className="card space-y-3">
-        <h2 className="text-lg font-bold">Round 4 surprise challenge</h2>
+        <h2 className="text-lg font-bold">Round 4 surprise crisis</h2>
         <p className="text-sm text-slate-400">
           {rounds[3]?.eventId
-            ? `Active: ${events.find((e) => e.id === rounds[3].eventId)?.title ?? "Adaptive choice-based challenge"}. Students see their challenge once Round 4 starts.`
-            : "Each team can get a random crisis tailored to their Round 1–3 choices, or you can reveal one fixed challenge to everyone."}
+            ? `Active: ${events.find((e) => e.id === rounds[3].eventId)?.title ?? "Industry-specific surprise crises (automatic per team)"}. Students see their industry crisis once Round 4 starts.`
+            : "Recommended: reveal industry-specific crises so each team gets the surprise event crafted for their chosen industry."}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <ConfirmButton className="btn btn-primary" disabled={busy} confirmText="Reveal tailored random crises to all teams?" onConfirm={() => control({ action: "reveal_adaptive" })}>
-            Reveal tailored random challenges
+          <ConfirmButton className="btn btn-primary" disabled={busy} confirmText="Reveal industry-specific crises to all teams?" onConfirm={() => control({ action: "reveal_adaptive" })}>
+            Reveal industry-specific crises
           </ConfirmButton>
         </div>
         <div className="flex flex-wrap gap-2 pt-1">
           <select className="input max-w-md" value={eventId} onChange={(e) => setEventId(e.target.value)} aria-label="Override with a single challenge">
-            <option value="">Or override with one fixed challenge…</option>
-            {events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
+            <option value="">Or override with one fixed crisis for all teams…</option>
+            {events.map((e) => {
+              const tag = e.topic ? `${getTopic(e.topic).emoji} ${getTopic(e.topic).shortName}: ` : "";
+              return <option key={e.id} value={e.id}>{tag}{e.title}</option>;
+            })}
           </select>
-          <ConfirmButton className="btn" disabled={busy || !eventId} onConfirm={() => control({ action: "reveal_event", eventId })}>Use fixed challenge</ConfirmButton>
+          <ConfirmButton className="btn" disabled={busy || !eventId} onConfirm={() => control({ action: "reveal_event", eventId })}>Use fixed crisis</ConfirmButton>
         </div>
         {eventId && <p className="text-sm text-slate-300">{events.find((e) => e.id === eventId)?.scenario}</p>}
         <details>
-          <summary className="cursor-pointer text-sm font-semibold">Write your own challenge</summary>
+          <summary className="cursor-pointer text-sm font-semibold">Write your own crisis</summary>
           <div className="mt-2 space-y-2">
             <input className="input" placeholder="Title" value={custom.title} onChange={(e) => setCustom({ ...custom, title: e.target.value })} />
             <textarea className="input" placeholder="What happened (at least 20 characters)" value={custom.scenario} onChange={(e) => setCustom({ ...custom, scenario: e.target.value })} />
             <textarea className="input" placeholder="Response options, one per line (2 to 6)" value={custom.options} onChange={(e) => setCustom({ ...custom, options: e.target.value })} />
             <ConfirmButton disabled={busy} onConfirm={() => control({ action: "custom_event", title: custom.title, scenario: custom.scenario, options: custom.options.split("\n").map((s) => s.trim()).filter(Boolean) })}>
-              Reveal custom challenge
+              Reveal custom crisis
             </ConfirmButton>
           </div>
         </details>

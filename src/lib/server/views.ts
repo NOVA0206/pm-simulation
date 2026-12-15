@@ -1,8 +1,8 @@
 import "server-only";
-import { ADAPTIVE_EVENT_CODE, pickAdaptiveEvent } from "@/lib/content";
+import { ADAPTIVE_EVENT_CODE, DEFAULT_TOPIC, isTopicId, pickTopicEvent, type TopicId } from "@/lib/content";
 import { roundDef } from "@/lib/rounds";
 import { activeSession, db, must } from "./db";
-import { compareTeams } from "./ranking";
+import { compareTeams, computeTopicWinners } from "./ranking";
 import type { AdminDashboard, AdminTeamRow, Criterion, EventView, JobStatus, RoundClock, StudentResults, StudentState } from "@/lib/types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -15,17 +15,23 @@ export const clock = (r: any): RoundClock => ({
   durationSeconds: r.duration_seconds,
 });
 
-export const eventView = (e: any): EventView => ({ title: e.title, scenario: e.scenario, options: e.response_options });
+export const eventView = (e: any): EventView => ({
+  title: e.title,
+  scenario: e.scenario,
+  options: e.response_options,
+  topic: isTopicId(e.topic) ? e.topic : null,
+});
 
 // One to-one joins come back as an object from PostgREST, to-many as an array.
 const one = (v: any) => (Array.isArray(v) ? v[0] : v) ?? null;
+const safeTopic = (v: unknown): TopicId => (isTopicId(v) ? v : DEFAULT_TOPIC);
 
 export async function loadStudentState(teamId: string): Promise<StudentState | null> {
   const team = must(
     await db()
       .from("teams")
       .select(
-        "id, name, access_code, is_active, started_at, session_id, presentation_score, team_members(position, name), team_submissions(round_number, payload, override_score, evaluation_jobs(status), ai_evaluations(is_current, total_score, maximum_score, criteria, strengths, improvements, reasoning_summary)), team_scores(r1,r2,r3,r4,r5,total), workshop_sessions(is_active, status, current_round, winners_revealed_at)",
+        "id, name, topic, access_code, is_active, started_at, session_id, presentation_score, team_members(position, name), team_submissions(round_number, payload, override_score, evaluation_jobs(status), ai_evaluations(is_current, total_score, maximum_score, criteria, strengths, improvements, reasoning_summary)), team_scores(r1,r2,r3,r4,r5,total), workshop_sessions(is_active, status, current_round, winners_revealed_at)",
       )
       .eq("id", teamId)
       .limit(1),
@@ -33,11 +39,13 @@ export async function loadStudentState(teamId: string): Promise<StudentState | n
   const session = team && one(team.workshop_sessions);
   if (!team?.is_active || !session?.is_active) return null;
 
+  const teamTopic = safeTopic(team.topic);
+
   const row = session.current_round
     ? (must(
         await db()
           .from("rounds")
-          .select("*, surprise_events(code, title, scenario, response_options)")
+          .select("*, surprise_events(code, topic, title, scenario, response_options)")
           .eq("session_id", team.session_id)
           .eq("number", session.current_round)
           .single(),
@@ -46,7 +54,13 @@ export async function loadStudentState(teamId: string): Promise<StudentState | n
 
   // Late access can target an earlier round than the current one.
   const late = must(
-    await db().from("rounds").select("*, surprise_events(code, title, scenario, response_options)").eq("session_id", team.session_id).contains("late_team_ids", [teamId]).order("number").limit(1),
+    await db()
+      .from("rounds")
+      .select("*, surprise_events(code, topic, title, scenario, response_options)")
+      .eq("session_id", team.session_id)
+      .contains("late_team_ids", [teamId])
+      .order("number")
+      .limit(1),
   )[0] as any;
 
   const shown = late ?? row;
@@ -63,9 +77,9 @@ export async function loadStudentState(teamId: string): Promise<StudentState | n
   if (shown?.number === 4 && linkedEvent && shown.status !== "pending") {
     if (linkedEvent.code === ADAPTIVE_EVENT_CODE) {
       const allEvents = must(
-        await db().from("surprise_events").select("code, title, scenario, response_options").order("sort_order").order("created_at"),
+        await db().from("surprise_events").select("code, topic, title, scenario, response_options").order("sort_order").order("created_at"),
       ) as any[];
-      const picked = pickAdaptiveEvent(allEvents, teamId, history);
+      const picked = pickTopicEvent(allEvents, teamTopic);
       event = picked ? eventView(picked) : null;
     } else {
       event = eventView(linkedEvent);
@@ -141,7 +155,7 @@ export async function loadStudentState(teamId: string): Promise<StudentState | n
       const allTeamRows = must(
         await db()
           .from("teams")
-          .select("id, name, final_submitted_at, team_scores(r1,r2,r3,r4,r5,total)")
+          .select("id, name, topic, final_submitted_at, team_members(position, name), team_scores(r1,r2,r3,r4,r5,total)")
           .eq("session_id", team.session_id)
           .eq("is_active", true),
       ) as any[];
@@ -150,6 +164,8 @@ export async function loadStudentState(teamId: string): Promise<StudentState | n
         return {
           id: t.id as string,
           name: t.name as string,
+          topic: safeTopic(t.topic),
+          members: [...(t.team_members ?? [])].sort((a: any, b: any) => a.position - b.position).map((m: any) => m.name as string),
           total: sc.total ?? 0,
           r1: sc.r1 ?? null,
           r2: sc.r2 ?? null,
@@ -163,7 +179,8 @@ export async function loadStudentState(teamId: string): Promise<StudentState | n
       ranking = {
         rank: myIdx >= 0 ? myIdx + 1 : rankable.length,
         totalTeams: rankable.length,
-        champions: rankable.slice(0, 3).map((t, i) => ({ rank: i + 1, name: t.name, total: t.total })),
+        champions: rankable.slice(0, 3).map((t, i) => ({ rank: i + 1, name: t.name, topic: t.topic, total: t.total })),
+        topicWinners: computeTopicWinners(rankable),
       };
     }
 
@@ -180,6 +197,7 @@ export async function loadStudentState(teamId: string): Promise<StudentState | n
     competition: { status: session.status, currentRound: session.current_round, winnersRevealed },
     team: {
       name: team.name,
+      topic: teamTopic,
       accessCode: team.access_code,
       members: [...team.team_members].sort((a: any, b: any) => a.position - b.position).map((m: any) => m.name),
       started: Boolean(team.started_at),
@@ -208,7 +226,7 @@ export async function loadDashboard(): Promise<AdminDashboard> {
     db()
       .from("teams")
       .select(
-        "id, name, access_code, created_at, started_at, shortlisted, presentation_score, final_submitted_at, team_members(position, name), team_scores(r1,r2,r3,r4,r5,total), team_submissions(round_number, override_score, evaluation_jobs(status))",
+        "id, name, topic, access_code, created_at, started_at, shortlisted, presentation_score, final_submitted_at, team_members(position, name), team_scores(r1,r2,r3,r4,r5,total), team_submissions(round_number, override_score, evaluation_jobs(status))",
       )
       .eq("session_id", session.id)
       .eq("is_active", true)
@@ -230,6 +248,7 @@ export async function loadDashboard(): Promise<AdminDashboard> {
     return {
       id: t.id,
       name: t.name,
+      topic: safeTopic(t.topic),
       accessCode: t.access_code,
       members: [...t.team_members].sort((a: any, b: any) => a.position - b.position).map((m: any) => m.name),
       registeredAt: t.created_at,
@@ -248,6 +267,7 @@ export async function loadDashboard(): Promise<AdminDashboard> {
   });
   teams.sort(compareTeams);
   const ranked: AdminTeamRow[] = teams.map(({ r1: _1, r2: _2, r4: _4, r5: _5, finalSubmittedAt: _f, ...t }, i) => ({ ...t, rank: i + 1 }));
+  const topicWinners = computeTopicWinners(ranked);
 
   return {
     serverNow: new Date().toISOString(),
@@ -259,8 +279,9 @@ export async function loadDashboard(): Promise<AdminDashboard> {
       winnersRevealed: Boolean(session.winners_revealed_at),
     },
     rounds: (roundRows as any[]).map((r) => ({ ...clock(r), eventId: r.event_id })),
-    events: (events as any[]).filter((e) => e.code !== ADAPTIVE_EVENT_CODE).map((e) => ({ id: e.id, ...eventView(e) })),
+    events: (events as any[]).filter((e) => e.code !== ADAPTIVE_EVENT_CODE).map((e) => ({ id: e.id, code: e.code, ...eventView(e) })),
     teams: ranked,
+    topicWinners,
     queue,
     coolingDownUntil: (cooling as any[])[0]?.cooldown_until ?? null,
     lastError: (errorRows as any[])[0]?.last_error ?? null,

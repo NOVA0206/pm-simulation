@@ -1,4 +1,5 @@
 import "server-only";
+import { DEFAULT_TOPIC, isTopicId } from "@/lib/content";
 import { db, must, ping } from "../db";
 import { callGroq, groqModel, RateLimited } from "./groq";
 import { buildMessages, suspiciousText, type EvaluationInput } from "./prompt";
@@ -16,7 +17,11 @@ const setting = (name: string, fallback: number) => Math.max(1, Number(process.e
 
 async function loadInput(submissionId: string): Promise<EvaluationInput> {
   const sub = must(
-    await db().from("team_submissions").select("team_id, round_number, payload, event_snapshot").eq("id", submissionId).single(),
+    await db()
+      .from("team_submissions")
+      .select("team_id, round_number, payload, event_snapshot, teams(topic)")
+      .eq("id", submissionId)
+      .single(),
   );
   const previous = must(
     await db()
@@ -26,7 +31,10 @@ async function loadInput(submissionId: string): Promise<EvaluationInput> {
       .lt("round_number", sub.round_number)
       .order("round_number"),
   );
+  const rawTeam = Array.isArray(sub.teams) ? sub.teams[0] : sub.teams;
+  const topic = isTopicId(rawTeam?.topic) ? rawTeam.topic : DEFAULT_TOPIC;
   return {
+    topic,
     round: sub.round_number,
     payload: sub.payload,
     event: sub.event_snapshot,

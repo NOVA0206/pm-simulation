@@ -5,7 +5,7 @@ import { use, useCallback, useEffect, useState } from "react";
 import { api, ApiError, ConfirmButton } from "@/components/client";
 import { PhonePreview } from "@/components/PhonePreview";
 import { useAdminAction } from "@/components/admin/useAdminAction";
-import { featureByCode } from "@/lib/content";
+import { DEFAULT_TOPIC, featureByCode, getTopic, isTopicId, type TopicId } from "@/lib/content";
 import { describeDecisions, roundDef, ROUNDS, type SubmissionPayload } from "@/lib/rounds";
 import type { Evaluation, EventView, JobStatus } from "@/lib/types";
 
@@ -31,6 +31,7 @@ interface Detail {
   team: {
     id: string;
     name: string;
+    topic?: string;
     access_code: string;
     shortlisted: boolean;
     presentation_score: number;
@@ -45,7 +46,7 @@ interface Detail {
 type Run = (url: string, body: unknown) => Promise<boolean>;
 const one = <T,>(v: T | T[]): T => (Array.isArray(v) ? v[0] : v);
 
-function RoundCard({ sub, run, busy }: { sub: Submission; run: Run; busy: boolean }) {
+function RoundCard({ sub, topic, run, busy }: { sub: Submission; topic: TopicId; run: Run; busy: boolean }) {
   const def = roundDef(sub.round_number);
   const job = one(sub.evaluation_jobs);
   const current = sub.ai_evaluations.find((e) => e.is_current);
@@ -85,7 +86,15 @@ function RoundCard({ sub, run, busy }: { sub: Submission; run: Run; busy: boolea
               <p className="whitespace-pre-wrap break-words">{text}</p>
             </div>
           ))}
-          {def.number === 5 && <PhonePreview name={sub.payload.productName ?? ""} features={sub.payload.features ?? []} topThree={sub.payload.topThree ?? []} />}
+          {def.number === 5 && (
+            <PhonePreview
+              topic={topic}
+              name={sub.payload.productName ?? ""}
+              features={sub.payload.features ?? []}
+              topThree={sub.payload.topThree ?? []}
+              customFeatures={sub.payload.customFeatures}
+            />
+          )}
         </div>
 
         <div className="min-w-0 space-y-3 text-sm">
@@ -161,6 +170,8 @@ export default function TeamPage({ params }: { params: Promise<{ id: string }> }
   if (!data) return <main className="p-10 text-center text-slate-400">{loadError || "Loading…"}</main>;
 
   const { team, submissions } = data;
+  const teamTopic: TopicId = isTopicId(team.topic) ? team.topic : DEFAULT_TOPIC;
+  const scenario = getTopic(teamTopic);
   const members = [...team.team_members].sort((a, b) => a.position - b.position).map((m) => m.name);
   const url = `/api/admin/teams/${id}`;
   const missing = ROUNDS.filter((r) => !submissions.some((s) => s.round_number === r.number));
@@ -170,7 +181,12 @@ export default function TeamPage({ params }: { params: Promise<{ id: string }> }
       <Link href="/admin" className="text-sm text-slate-400 hover:text-slate-200">← Control room</Link>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">{team.name}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-3xl font-bold">{team.name}</h1>
+            <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${scenario.badgeClass}`}>
+              {scenario.emoji} {scenario.name} · {scenario.companyName}
+            </span>
+          </div>
           <p className="text-slate-400">{members.join(", ")} · access code <span className="font-mono">{team.access_code}</span></p>
         </div>
         <p className="text-3xl font-bold">{one(team.team_scores)?.total ?? 0}<span className="text-base text-slate-400">/100</span></p>
@@ -216,7 +232,7 @@ export default function TeamPage({ params }: { params: Promise<{ id: string }> }
       </section>
 
       {submissions.length === 0 && <p className="card text-slate-400">No submissions yet.</p>}
-      {submissions.map((s) => <RoundCard key={s.id} sub={s} run={run} busy={busy} />)}
+      {submissions.map((s) => <RoundCard key={s.id} sub={s} topic={teamTopic} run={run} busy={busy} />)}
 
       <section className="card text-sm">
         <h2 className="mb-2 text-lg font-bold">Audit history</h2>

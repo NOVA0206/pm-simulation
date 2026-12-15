@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError, ConfirmButton } from "./client";
 import { PhonePreview } from "./PhonePreview";
 import { Personas, ResearchRoom } from "./Research";
-import { featureByCode, MAX_COINS, OWN_RESPONSE, PERSONAS, PROBLEMS, problemByCode, tailoredFeaturesForTeam } from "@/lib/content";
+import { featureByCode, getTopic, MAX_COINS, OWN_RESPONSE, problemByCode, tailoredFeaturesForTeam, type TopicId } from "@/lib/content";
 import { coinTotal, describeDecisions, explanationError, roundDef, validateSubmission, type Question, type SubmissionPayload } from "@/lib/rounds";
 import type { EventView, WorkshopStats } from "@/lib/types";
 
@@ -31,8 +31,9 @@ function initialDraft(key: string, round: number, history: Record<number, Submis
 const toggleRanked = (list: string[], code: string) =>
   list.includes(code) ? list.filter((c) => c !== code) : list.length < 3 ? [...list, code] : list;
 
-export function RoundForm({ round, teamKey, event, history, stats, disabled, onSubmitted }: {
+export function RoundForm({ round, topic, teamKey, event, history, stats, disabled, onSubmitted }: {
   round: number;
+  topic: TopicId;
   teamKey: string;
   event: EventView | null;
   history: Record<number, SubmissionPayload>;
@@ -40,7 +41,7 @@ export function RoundForm({ round, teamKey, event, history, stats, disabled, onS
   disabled: boolean;
   onSubmitted: () => void;
 }) {
-  const storageKey = `cm_draft_${teamKey}_${round}`;
+  const storageKey = `pw26_draft_${teamKey}_${round}`;
   const [draft, setDraft] = useState<SubmissionPayload>(() => initialDraft(storageKey, round, history));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
@@ -50,6 +51,7 @@ export function RoundForm({ round, teamKey, event, history, stats, disabled, onS
   const [newFeatDetail, setNewFeatDetail] = useState("");
   const [newFeatCost, setNewFeatCost] = useState<10 | 15 | 20>(15);
   const def = roundDef(round);
+  const scenario = getTopic(topic);
 
   useEffect(() => {
     try {
@@ -119,7 +121,7 @@ export function RoundForm({ round, teamKey, event, history, stats, disabled, onS
   async function submit() {
     setMessage("");
     const options = event ? [...event.options, OWN_RESPONSE] : [];
-    const found = validateSubmission(round, draft, options);
+    const found = validateSubmission(round, draft, options, topic);
     setErrors(found);
     if (Object.keys(found).length) {
       setMessage("Some answers need more detail. Check the messages in red.");
@@ -162,7 +164,7 @@ export function RoundForm({ round, teamKey, event, history, stats, disabled, onS
 
   return (
     <div className="space-y-4">
-      {round === 1 && <ResearchRoom stats={stats} />}
+      {round === 1 && <ResearchRoom topic={topic} stats={stats} />}
 
       {round > 1 && Object.keys(history).length > 0 && (
         <details className="card text-sm">
@@ -180,9 +182,9 @@ export function RoundForm({ round, teamKey, event, history, stats, disabled, onS
         {round === 1 && (
           <section className="card space-y-4">
             <div>
-              <p className="label">Pick your three biggest problems, in order of importance ({(draft.problems ?? []).length}/3)</p>
+              <p className="label">Pick your three biggest customer problems, in order of importance ({(draft.problems ?? []).length}/3)</p>
               <div className="grid gap-2 sm:grid-cols-2">
-                {[...PROBLEMS, ...customProblems.map((cp) => ({ code: cp.code, title: `${cp.title} (Your idea)` }))].map((p) => {
+                {[...scenario.problems, ...customProblems.map((cp) => ({ code: cp.code, title: `${cp.title} (Your idea)` }))].map((p) => {
                   const rank = (draft.problems ?? []).indexOf(p.code);
                   return (
                     <button key={p.code} type="button" aria-pressed={rank >= 0} className={`option ${rank >= 0 ? "option-on" : ""}`}
@@ -197,7 +199,7 @@ export function RoundForm({ round, teamKey, event, history, stats, disabled, onS
               </div>
               {customProblems.length < 3 && (
                 <div className="mt-3 rounded-xl border border-dashed border-sky-400/40 bg-slate-950/50 p-3">
-                  <p className="text-xs font-semibold text-sky-300">Have your own campus problem idea? Add it here:</p>
+                  <p className="text-xs font-semibold text-sky-300">Spotted another {scenario.shortName.toLowerCase()} problem? Add it here:</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <input
                       type="text"
@@ -205,7 +207,7 @@ export function RoundForm({ round, teamKey, event, history, stats, disabled, onS
                       maxLength={100}
                       value={newProblem}
                       onChange={(e) => setNewProblem(e.target.value)}
-                      placeholder="e.g. Campus Wi-Fi disconnects during lab exams"
+                      placeholder={scenario.customProblemPlaceholder}
                     />
                     <button type="button" className="btn" disabled={newProblem.trim().length < 4} onClick={addCustomProblem}>
                       + Add problem
@@ -216,8 +218,8 @@ export function RoundForm({ round, teamKey, event, history, stats, disabled, onS
               {err("problems")}
             </div>
             <div>
-              <p className="label">Which one is your primary problem?</p>
-              {!draft.problems?.length && <p className="text-sm text-slate-500">Pick your problems first.</p>}
+              <p className="label">Which one is your #1 primary problem?</p>
+              {!draft.problems?.length && <p className="text-sm text-slate-500">Pick your three problems first.</p>}
               {(draft.problems ?? []).map((c) => (
                 <label key={c} className="flex items-center gap-2 py-1 text-sm">
                   <input type="radio" name="primary" checked={draft.primaryProblem === c} onChange={() => set({ primaryProblem: c })} />
@@ -227,9 +229,9 @@ export function RoundForm({ round, teamKey, event, history, stats, disabled, onS
               {err("primaryProblem")}
             </div>
             <div>
-              <p className="label">Which students are affected?</p>
+              <p className="label">Which user segments are affected?</p>
               <div className="flex flex-wrap gap-4">
-                {PERSONAS.map((p) => (
+                {scenario.personas.map((p) => (
                   <label key={p.code} className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={(draft.affectedYears ?? []).includes(p.code)}
                       onChange={(e) => set({ affectedYears: e.target.checked ? [...(draft.affectedYears ?? []), p.code] : (draft.affectedYears ?? []).filter((c) => c !== p.code) })} />
@@ -244,11 +246,11 @@ export function RoundForm({ round, teamKey, event, history, stats, disabled, onS
 
         {round === 2 && (
           <section className="card space-y-4">
-            <Personas />
+            <Personas topic={topic} />
             <div>
               <p className="label">Your primary target user</p>
               <div className="flex flex-wrap gap-2">
-                {PERSONAS.map((p) => (
+                {scenario.personas.map((p) => (
                   <button key={p.code} type="button" aria-pressed={draft.persona === p.code} className={`option ${draft.persona === p.code ? "option-on" : ""}`} onClick={() => set({ persona: p.code })}>
                     {p.name}
                   </button>
@@ -256,10 +258,10 @@ export function RoundForm({ round, teamKey, event, history, stats, disabled, onS
               </div>
               {err("persona")}
             </div>
-            <p className="label">Three problems this student faces. Mark the most important need with the circle.</p>
+            <p className="label">Three needs or struggles this user faces. Mark the #1 most important need with the circle.</p>
             {def.questions.filter((q) => q.short).map((q, i) => (
               <div key={q.key} className="flex items-start gap-3">
-                <input type="radio" name="first" className="mt-9" aria-label={`Problem ${i + 1} is the most important need`} checked={draft.firstProblem === i + 1} onChange={() => set({ firstProblem: i + 1 })} />
+                <input type="radio" name="first" className="mt-9" aria-label={`Need ${i + 1} is the most important need`} checked={draft.firstProblem === i + 1} onChange={() => set({ firstProblem: i + 1 })} />
                 <div className="flex-1">{textField(q)}</div>
               </div>
             ))}
@@ -268,12 +270,12 @@ export function RoundForm({ round, teamKey, event, history, stats, disabled, onS
         )}
 
         {(round === 3 || round === 5) && (() => {
-          const { items: tailored, contextNote } = tailoredFeaturesForTeam(history);
+          const { items: tailored, contextNote } = tailoredFeaturesForTeam(topic, history);
           return (
           <section className="card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="label mb-0">Choose your features (at least 3)</p>
+                <p className="label mb-0">Choose your {scenario.shortName} features (at least 3)</p>
                 {contextNote && <p className="mt-0.5 text-xs text-sky-300">{contextNote}</p>}
               </div>
               <p className="rounded-lg bg-slate-950 px-3 py-1 font-mono font-bold text-amber-300">{MAX_COINS - spent} coins left</p>
@@ -316,7 +318,7 @@ export function RoundForm({ round, teamKey, event, history, stats, disabled, onS
                     maxLength={60}
                     value={newFeatName}
                     onChange={(e) => setNewFeatName(e.target.value)}
-                    placeholder="Feature name (e.g. Hostel Bus Tracker)"
+                    placeholder={scenario.customFeaturePlaceholder}
                   />
                   <input
                     type="text"
@@ -386,7 +388,7 @@ export function RoundForm({ round, teamKey, event, history, stats, disabled, onS
 
         {round === 4 && event && (
           <section className="card space-y-3 border-rose-500/40">
-            <p className="eyebrow">Surprise challenge</p>
+            <p className="eyebrow">{scenario.emoji} {scenario.shortName} Crisis</p>
             <h2 className="text-xl font-bold">{event.title}</h2>
             <p className="text-slate-300">{event.scenario}</p>
             <p className="label">Choose your response</p>
@@ -401,12 +403,22 @@ export function RoundForm({ round, teamKey, event, history, stats, disabled, onS
 
         {round === 5 && (
           <section className="card grid gap-4 md:grid-cols-[1fr_auto]">
-            <div>
-              <label className="label" htmlFor="productName">Product name</label>
-              <input id="productName" className="input" maxLength={40} value={draft.productName ?? ""} onChange={(e) => set({ productName: e.target.value })} />
-              {err("productName")}
+            <div className="space-y-3">
+              <div>
+                <label className="label" htmlFor="productName">Product name</label>
+                <input id="productName" className="input" maxLength={40} value={draft.productName ?? ""} onChange={(e) => set({ productName: e.target.value })} placeholder={`e.g. ${scenario.companyName} 2.0`} />
+                {err("productName")}
+              </div>
+              <div className="rounded-xl border border-slate-700/60 bg-slate-950/50 p-3 text-xs">
+                <p className="font-semibold text-slate-200">Competitors to beat in {scenario.name}:</p>
+                <ul className="mt-1.5 space-y-1 text-slate-400">
+                  {scenario.competitors.map((c) => (
+                    <li key={c.name}><strong className="text-slate-200">{c.name}:</strong> {c.weakness}</li>
+                  ))}
+                </ul>
+              </div>
             </div>
-            <PhonePreview name={draft.productName ?? ""} features={features} topThree={topThree} customFeatures={customFeatures} />
+            <PhonePreview topic={topic} name={draft.productName ?? ""} features={features} topThree={topThree} customFeatures={customFeatures} />
           </section>
         )}
 

@@ -1,12 +1,13 @@
 "use client";
 
-import { CheckCircle2, Hourglass, Lock, Trophy, Users } from "lucide-react";
+import { Award, CheckCircle2, Hourglass, Lock, Trophy, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, ApiError, Timer, useLive } from "@/components/client";
 import { PhonePreview } from "@/components/PhonePreview";
-import { Baseline } from "@/components/Research";
+import { Baseline, CompanyBrief } from "@/components/Research";
 import { RoundForm } from "@/components/RoundForm";
+import { COMPETITION_NAME, getTopic } from "@/lib/content";
 import { roundDef } from "@/lib/rounds";
 import type { StudentResults, StudentState } from "@/lib/types";
 
@@ -47,20 +48,42 @@ function ResultsReport({ results, teamName }: { results: StudentResults; teamNam
               )}
             </div>
             <div className="grid gap-2 sm:grid-cols-3 pt-1">
-              {results.ranking.champions.map((c) => (
-                <div key={c.rank} className="rounded-xl border border-slate-700/70 bg-slate-950/60 px-3 py-2 text-sm">
-                  <span className="font-bold text-amber-300">#{c.rank}</span>{" "}
-                  <span className="font-semibold text-white">{c.name}</span>{" "}
-                  <span className="text-slate-400">({c.total}/100)</span>
-                </div>
-              ))}
+              {results.ranking.champions.map((c) => {
+                const t = getTopic(c.topic);
+                return (
+                  <div key={c.rank} className="rounded-xl border border-slate-700/70 bg-slate-950/60 px-3 py-2 text-sm">
+                    <span className="font-bold text-amber-300">#{c.rank}</span>{" "}
+                    <span className="font-semibold text-white">{c.name}</span>{" "}
+                    <span className="text-slate-400">({c.total}/100)</span>
+                    <p className="mt-0.5 text-xs text-slate-400">{t.emoji} {t.shortName}</p>
+                  </div>
+                );
+              })}
             </div>
+            {results.ranking.topicWinners.length > 0 && (
+              <div className="border-t border-emerald-500/20 pt-3">
+                <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
+                  <Award className="h-4 w-4" /> Industry Winners
+                </p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {results.ranking.topicWinners.map((w) => {
+                    const t = getTopic(w.topic);
+                    return (
+                      <div key={w.topic} className="rounded-xl border border-slate-700/60 bg-slate-950/50 px-3 py-2 text-xs">
+                        <p className="font-semibold text-sky-300">{t.emoji} {t.awardTitle}</p>
+                        <p className="mt-0.5 text-slate-200"><strong>{w.teamName}</strong> · {w.total}/100</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className="flex items-center gap-3 rounded-2xl border border-slate-700/80 bg-slate-950/60 p-4 text-sm text-slate-300">
             <Lock className="h-5 w-5 shrink-0 text-amber-400" />
             <p>
-              <strong>Rankings are hidden for now.</strong> You can review your team&apos;s scores and AI evaluation below — official rankings will unlock automatically once your instructor reveals the Champions!
+              <strong>Rankings are hidden for now.</strong> You can review your team&apos;s scores and AI evaluation below — official rankings and industry winners will unlock automatically once your instructor reveals the Champions!
             </p>
           </div>
         )}
@@ -160,6 +183,7 @@ export default function Play() {
   if (!data) return <main className="p-10 text-center text-slate-400">{error ? error.message : "Loading…"}</main>;
 
   const { team, competition, round, submittedRounds } = data;
+  const scenario = getTopic(team.topic);
   const def = round ? roundDef(round.number) : null;
   const submitted = round ? submittedRounds.includes(round.number) : false;
   const paused = competition.status === "paused";
@@ -182,13 +206,20 @@ export default function Play() {
   let body: React.ReactNode;
   if (!team.started) {
     body = (
-      <section className="card text-center">
-        <h2 className="text-2xl font-bold">Welcome, Team {team.name}</h2>
-        <p className="mt-2 text-slate-300">Write down your access code. Teammates can use it to join on their own phone, or to get back in.</p>
-        <p className="mt-2 text-sm text-slate-400">Five rounds, 20 minutes each. Explain every decision. There is no single right answer.</p>
-        <div className="my-5"><Baseline stats={data.stats} /></div>
+      <section className="card space-y-4 text-center">
+        <div>
+          <h2 className="text-2xl font-bold">Welcome, Team {team.name}</h2>
+          <p className="mt-1.5 text-sm text-slate-300">
+            Write down your access code. Teammates can use it to join on their own phone, or to get back in.
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            Five rounds, 20 minutes each. Explain every decision — there is no single right answer.
+          </p>
+        </div>
+        <CompanyBrief topic={team.topic} />
+        <Baseline stats={data.stats} />
         <button className="btn btn-primary w-full py-3 text-base" disabled={competition.status !== "running"} onClick={start}>Start Competition</button>
-        {competition.status !== "running" && <p className="mt-2 text-sm text-slate-400">The button unlocks when your instructor starts the competition.</p>}
+        {competition.status !== "running" && <p className="text-sm text-slate-400">The button unlocks when your instructor starts the competition.</p>}
         {startError && <p className="err" role="alert">{startError}</p>}
       </section>
     );
@@ -213,6 +244,7 @@ export default function Play() {
           </Notice>
           {def.number === 5 && data.history[5] && (
             <PhonePreview
+              topic={team.topic}
               name={data.history[5].productName ?? ""}
               features={data.history[5].features ?? []}
               topThree={data.history[5].topThree ?? []}
@@ -225,12 +257,12 @@ export default function Play() {
         </>
       );
     } else if (def.number === 4 && !data.event) {
-      work = <Notice title="Something is about to happen…">Wait for your instructor to reveal the challenge.</Notice>;
+      work = <Notice title="A surprise crisis is incoming…">Wait for your instructor to reveal the Round 4 challenge.</Notice>;
     } else if (data.canSubmit || paused) {
       work = (
         <>
           {paused && <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-center text-amber-200" role="status">The competition is paused.</p>}
-          <RoundForm key={`${team.accessCode}-${def.number}`} round={def.number} teamKey={team.accessCode} event={data.event} history={data.history} stats={data.stats} disabled={!data.canSubmit} onSubmitted={refresh} />
+          <RoundForm key={`${team.accessCode}-${def.number}`} round={def.number} topic={team.topic} teamKey={team.accessCode} event={data.event} history={data.history} stats={data.stats} disabled={!data.canSubmit} onSubmitted={refresh} />
         </>
       );
     } else {
@@ -240,7 +272,7 @@ export default function Play() {
       <>
         <section className="card flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className="eyebrow">Round {def.number} of 5</p>
+            <p className="eyebrow">Round {def.number} of 5 · {def.maxPoints} pts</p>
             <h2 className="text-2xl font-bold">{def.title}</h2>
             <p className="text-sm text-slate-300">{def.brief}</p>
           </div>
@@ -255,9 +287,14 @@ export default function Play() {
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="eyebrow">CampusMate Championship</p>
-          <h1 className="text-2xl font-bold">{team.name}</h1>
-          <p className="flex items-center gap-1.5 text-sm text-slate-400"><Users className="h-4 w-4" />{team.members.join(", ")}</p>
+          <p className="eyebrow">{COMPETITION_NAME}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold">{team.name}</h1>
+            <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${scenario.badgeClass}`}>
+              {scenario.emoji} {scenario.name} · {scenario.companyName}
+            </span>
+          </div>
+          <p className="mt-0.5 flex items-center gap-1.5 text-sm text-slate-400"><Users className="h-4 w-4" />{team.members.join(", ")}</p>
         </div>
         <div className="text-right">
           <p className="text-xs text-slate-400">Team access code</p>

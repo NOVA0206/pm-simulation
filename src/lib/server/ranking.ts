@@ -1,4 +1,7 @@
-// Pure ranking rules. Used only by admin routes.
+// Pure ranking rules. Used only by server routes.
+import { TOPIC_IDS, type TopicId } from "@/lib/topics";
+import type { TopicWinner } from "@/lib/types";
+
 export interface Rankable {
   name: string;
   r1: number | null;
@@ -20,6 +23,29 @@ export function compareTeams(a: Rankable, b: Rankable): number {
     time(a.finalSubmittedAt) - time(b.finalSubmittedAt) ||
     a.name.localeCompare(b.name)
   );
+}
+
+/**
+ * Given teams already sorted by compareTeams(), picks the #1 team in each
+ * industry that has at least one competing team.
+ */
+export function computeTopicWinners<
+  T extends { id: string; name: string; topic: TopicId; members?: string[]; total: number },
+>(rankedTeams: T[]): TopicWinner[] {
+  const winners: TopicWinner[] = [];
+  for (const topic of TOPIC_IDS) {
+    const top = rankedTeams.find((t) => t.topic === topic);
+    if (top) {
+      winners.push({
+        topic,
+        teamId: top.id,
+        teamName: top.name,
+        members: top.members ?? [],
+        total: top.total,
+      });
+    }
+  }
+  return winners;
 }
 
 /** CSV cell, neutralising spreadsheet formulas typed as team or member names. */

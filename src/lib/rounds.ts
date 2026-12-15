@@ -1,5 +1,5 @@
 // Round definitions and submission validation, shared by the forms, the API and the evaluator.
-import { featureByCode, MAX_COINS, personaByCode, problemByCode } from "./content";
+import { featureByCode, getTopic, MAX_COINS, personaByCode, problemByCode, type TopicId } from "./content";
 
 export interface Question {
   key: string;
@@ -21,67 +21,67 @@ export const ROUNDS: RoundDef[] = [
   {
     number: 1,
     title: "Find the Problem",
-    brief: "Study the problems, reviews and feedback. Pick your top three problems, choose the #1 problem, and briefly explain why.",
+    brief: "Study the company metrics, customer reviews, feedback and competitors. Pick your top three problems, choose the #1 problem, and explain why.",
     maxPoints: 20,
     questions: [
       {
         key: "why",
         label: "Why does your primary problem matter most?",
-        hint: "How to answer: State who is affected, how often it hurts them, and mention 1–2 clues from the student reviews or feedback (2–3 sentences).",
+        hint: "How to answer: State who is affected, how often it hurts them, and cite 1–2 clues from the customer reviews, feedback or metrics (2–3 sentences).",
       },
       {
         key: "rejected",
         label: "Why did you skip the other problems?",
-        hint: "How to answer: Name 1–2 problems you left out and explain why they are less urgent or affect fewer students (1–2 sentences).",
+        hint: "How to answer: Name 1–2 problems you left out and explain why they are less urgent or lower impact right now (1–2 sentences).",
       },
     ],
   },
   {
     number: 2,
-    title: "Understand Your Users",
-    brief: "Choose your target student, list three problems they face, mark the #1 need, and briefly explain your focus.",
+    title: "Understand Users",
+    brief: "Choose your primary target user persona, list three specific needs they face, mark the #1 need, and explain your focus.",
     maxPoints: 15,
     questions: [
       {
         key: "problem1",
-        label: "User problem 1",
-        hint: "Write one specific daily struggle this student faces on campus (short phrase).",
+        label: "User need / struggle 1",
+        hint: "Write one specific struggle this target user faces in their daily life (short phrase).",
         short: true,
       },
       {
         key: "problem2",
-        label: "User problem 2",
-        hint: "Write a second distinct struggle this student deals with (short phrase).",
+        label: "User need / struggle 2",
+        hint: "Write a second distinct struggle this user deals with (short phrase).",
         short: true,
       },
       {
         key: "problem3",
-        label: "User problem 3",
-        hint: "Write a third struggle this student experiences (short phrase).",
+        label: "User need / struggle 3",
+        hint: "Write a third struggle this user experiences (short phrase).",
         short: true,
       },
       {
         key: "first",
-        label: "Why solve your #1 need first for this student?",
-        hint: "How to answer: Explain what improves in their daily college life right away if you fix this need first (2 sentences).",
+        label: "Why solve your #1 need first for this user?",
+        hint: "How to answer: Explain what improves for them right away if you fix this need first (2 sentences).",
       },
       {
         key: "others",
-        label: "Why focus on this student instead of the other two?",
-        hint: "How to answer: Compare them with the other two year groups and explain why this group needs CampusMate most urgently right now (1–2 sentences).",
+        label: "Why focus on this user instead of the other two personas?",
+        hint: "How to answer: Compare them with the other two personas and explain why this segment needs your product most urgently right now (1–2 sentences).",
       },
     ],
   },
   {
     number: 3,
-    title: "Build Your Solution",
-    brief: `Spend up to ${MAX_COINS} coins on features tailored to your choices, rank your top three, and pick your first release.`,
+    title: "Build the Solution",
+    brief: `Spend up to ${MAX_COINS} coins on features tailored to your industry and user, rank your top three, and pick your first release.`,
     maxPoints: 20,
     questions: [
       {
         key: "why",
         label: "Why this feature set and first release?",
-        hint: "How to answer: Connect your chosen features to your target student's #1 problem and explain why your first release must ship before the rest (2–3 sentences).",
+        hint: "How to answer: Connect your chosen features to your target user's #1 problem and explain why your first release must ship before the rest (2–3 sentences).",
       },
       {
         key: "notBuilding",
@@ -92,14 +92,14 @@ export const ROUNDS: RoundDef[] = [
   },
   {
     number: 4,
-    title: "Something Goes Wrong",
-    brief: "A surprise challenge hit your product based on your earlier choices. Pick your response and explain your pivot.",
+    title: "Handle the Crisis",
+    brief: "A surprise business or product crisis just hit your industry. Pick your response, explain what changes, and own the trade-offs.",
     maxPoints: 20,
     questions: [
       {
         key: "response",
         label: "What will you do, and what changes in your plan?",
-        hint: "How to answer: Describe the concrete action your team will take, which feature or launch step changes, and what you will tell students or college staff (2–3 sentences).",
+        hint: "How to answer: Describe the concrete action your team will take, which feature or launch step changes, and how you will communicate with users or partners (2–3 sentences).",
       },
       {
         key: "why",
@@ -110,19 +110,19 @@ export const ROUNDS: RoundDef[] = [
   },
   {
     number: 5,
-    title: "The Grand Product Launch",
-    brief: "Name your app, finalize your features, and write a crisp launch pitch.",
+    title: "Launch Your Product",
+    brief: "Name your product, finalize your Version 1 features, and write a sharp launch pitch against competitors.",
     maxPoints: 25,
     questions: [
       {
         key: "pitch",
-        label: "Pitch your product: who is it for, what problem does it solve, and why will students use it?",
-        hint: "How to answer: Give a clear 3-sentence startup pitch covering your target student, the #1 pain point you fix, and the main benefit they get on Day 1.",
+        label: "Pitch your product: who is it for, what problem does it solve, and why will customers use it?",
+        hint: "How to answer: Give a clear 3-sentence product pitch covering your target user, the #1 pain point you fix, and the main benefit they get on Day 1.",
       },
       {
         key: "next",
-        label: "What makes it better than today's options, and what will you improve next?",
-        hint: "How to answer: Compare it against WhatsApp groups/noticeboards, then name one concrete feature or improvement you would build in Version 2 (2 sentences).",
+        label: "What makes it better than today's competitors, and what will you improve next?",
+        hint: "How to answer: Compare it against the competitors or alternatives in your industry, then name one concrete feature or improvement you would build in Version 2 (2 sentences).",
       },
     ],
   },
@@ -189,10 +189,16 @@ export function validateSubmission(
   round: number,
   p: SubmissionPayload,
   eventOptions: string[] = [],
+  topicId?: TopicId,
 ): Record<string, string> {
   const def = roundDef(round);
   const errors: Record<string, string> = {};
   if (!def) return { form: "Unknown round." };
+
+  const scenario = topicId ? getTopic(topicId) : null;
+  const validProblem = (c: string) => (scenario ? scenario.problems.some((x) => x.code === c) : problemByCode.has(c));
+  const validPersona = (c: string) => (scenario ? scenario.personas.some((x) => x.code === c) : personaByCode.has(c));
+  const validFeature = (c: string) => (scenario ? scenario.features.some((x) => x.code === c) : featureByCode.has(c));
 
   const seen = new Map<string, string>();
   for (const q of def.questions) {
@@ -209,16 +215,16 @@ export function validateSubmission(
   if (round === 1) {
     const customProbMap = new Map((p.customProblems ?? []).map((cp) => [cp.code, cp]));
     const list = p.problems ?? [];
-    if (list.length !== 3 || !isUnique(list) || !list.every((c) => problemByCode.has(c) || customProbMap.has(c)))
+    if (list.length !== 3 || !isUnique(list) || !list.every((c) => validProblem(c) || customProbMap.has(c)))
       errors.problems = "Select exactly three different problems.";
     if (!p.primaryProblem || !list.includes(p.primaryProblem)) errors.primaryProblem = "Choose your primary problem from your three.";
-    const years = p.affectedYears ?? [];
-    if (!years.length || !isUnique(years) || !years.every((y) => personaByCode.has(y)))
-      errors.affectedYears = "Select which students are affected.";
+    const segments = p.affectedYears ?? [];
+    if (!segments.length || !isUnique(segments) || !segments.every(validPersona))
+      errors.affectedYears = "Select which user segments are affected.";
   }
 
   if (round === 2) {
-    if (!p.persona || !personaByCode.has(p.persona)) errors.persona = "Choose a target student.";
+    if (!p.persona || !validPersona(p.persona)) errors.persona = "Choose a target user persona.";
     if (![1, 2, 3].includes(p.firstProblem ?? 0)) errors.firstProblem = "Choose the most important need.";
   }
 
@@ -231,7 +237,7 @@ export function validateSubmission(
     const list = p.features ?? [];
     const top = p.topThree ?? [];
     if (!validCustom) errors.features = "Custom features need a name (2–60 chars) and cost of 10, 15, or 20 coins.";
-    else if (list.length < 3 || !isUnique(list) || !list.every((c) => featureByCode.has(c) || customFeatMap.has(c)))
+    else if (list.length < 3 || !isUnique(list) || !list.every((c) => validFeature(c) || customFeatMap.has(c)))
       errors.features = "Select at least three features.";
     else if (coinTotal(list, customFeats) > MAX_COINS) errors.features = `You are over the ${MAX_COINS}-coin budget.`;
     if (top.length !== 3 || !isUnique(top) || !top.every((c) => list.includes(c)))
@@ -322,7 +328,7 @@ export function describeDecisions(round: number, p: SubmissionPayload): { label:
   if (round === 1) {
     add("Top three problems (ranked)", (p.problems ?? []).map((c, i) => `${i + 1}. ${problem(c)}`).join("; "));
     add("Primary problem", problem(p.primaryProblem ?? ""));
-    add("Students affected", (p.affectedYears ?? []).map(persona).join(", "));
+    add("Users affected", (p.affectedYears ?? []).map(persona).join(", "));
   }
   if (round === 2) {
     add("Target user", persona(p.persona ?? ""));

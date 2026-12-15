@@ -11,13 +11,16 @@ begin
 end $$;
 
 create function public.register_team(
-  p_name text, p_name_key text, p_code text, p_members text[], p_token_hash text
+  p_name text, p_name_key text, p_code text, p_members text[], p_token_hash text, p_topic text default 'food'
 ) returns uuid language plpgsql as $$
 declare s workshop_sessions; v_team uuid; v_count int := coalesce(array_length(p_members,1),0);
 begin
   -- Row lock serialises registrations so the team cap cannot be overshot.
   select * into s from workshop_sessions where is_active for update;
   if not found or not s.registration_open then raise exception 'CM:Registration is closed.'; end if;
+  if p_topic not in ('food','fintech','education','travel','healthcare','marketplace','entertainment') then
+    raise exception 'CM:Please choose a valid product industry.';
+  end if;
   if v_count > 3 or v_count < (case when s.allow_solo_teams then 1 else 2 end) then
     raise exception 'CM:A team needs % to 3 members.', case when s.allow_solo_teams then 1 else 2 end;
   end if;
@@ -27,13 +30,14 @@ begin
   if exists (select 1 from teams where session_id = s.id and is_active and name_key = p_name_key) then
     raise exception 'CM:That team name is already taken.';
   end if;
-  insert into teams (session_id, name, name_key, access_code)
-    values (s.id, p_name, p_name_key, p_code) returning id into v_team;
+  insert into teams (session_id, name, name_key, topic, access_code)
+    values (s.id, p_name, p_name_key, p_topic, p_code) returning id into v_team;
   insert into team_members (team_id, position, name)
     select v_team, ord, m from unnest(p_members) with ordinality as t(m, ord);
   insert into team_access_sessions (team_id, token_hash) values (v_team, p_token_hash);
   insert into team_scores (team_id) values (v_team);
-  insert into game_events (session_id, team_id, type, actor) values (s.id, v_team, 'team_registered', 'team');
+  insert into game_events (session_id, team_id, type, detail, actor)
+    values (s.id, v_team, 'team_registered', jsonb_build_object('topic', p_topic), 'team');
   return v_team;
 end $$;
 

@@ -1,41 +1,94 @@
--- Reference data and the first workshop session. Safe to run once after the migrations.
+-- Reference data and the first workshop session for Product Wars 2026.
+-- Safe to run once after migrations 001–003.
 
-insert into public.feature_catalogue (code, name, coin_cost, sort_order) values
-  ('F01', 'Classroom finder', 20, 1),
-  ('F02', 'Notes sharing', 15, 2),
-  ('F03', 'College event calendar', 15, 3),
-  ('F04', 'Canteen menu', 10, 4),
-  ('F05', 'Lost and found', 10, 5),
-  ('F06', 'Assignment reminders', 15, 6),
-  ('F07', 'Project partner finder', 20, 7),
-  ('F08', 'College announcements', 15, 8);
+insert into public.feature_catalogue (code, topic, name, coin_cost, sort_order) values
+  -- Food & Quick Commerce
+  ('FD01', 'food', 'Live order tracking', 20, 1),
+  ('FD02', 'food', 'Transparent checkout', 15, 2),
+  ('FD03', 'food', 'Restaurant discovery', 15, 3),
+  ('FD04', 'food', 'Group ordering', 10, 4),
+  ('FD05', 'food', 'Instant refund & support', 10, 5),
+  ('FD06', 'food', 'Scheduled delivery slots', 15, 6),
+  ('FD07', 'food', 'Clear-perk subscription', 20, 7),
+  ('FD08', 'food', 'Smart grocery swap', 15, 8),
+  -- FinTech & Personal Finance
+  ('FN01', 'fintech', 'Smart expense tracker', 20, 11),
+  ('FN02', 'fintech', 'Savings goals & streaks', 15, 12),
+  ('FN03', 'fintech', 'Bill splitting', 15, 13),
+  ('FN04', 'fintech', 'Safe-to-spend daily pulse', 10, 14),
+  ('FN05', 'fintech', 'Budget alerts', 10, 15),
+  ('FN06', 'fintech', 'Subscription detector', 15, 16),
+  ('FN07', 'fintech', 'Auto-save rules', 20, 17),
+  ('FN08', 'fintech', 'Privacy-first control panel', 15, 18),
+  -- Education & Learning
+  ('ED01', 'education', 'AI tutor', 20, 21),
+  ('ED02', 'education', 'Mentor matching', 15, 22),
+  ('ED03', 'education', 'Learning tracker', 15, 23),
+  ('ED04', 'education', 'Career roadmaps', 10, 24),
+  ('ED05', 'education', 'Peer study pods', 10, 25),
+  ('ED06', 'education', 'Skill assessments', 15, 26),
+  ('ED07', 'education', 'Hands-on mini-projects', 20, 27),
+  ('ED08', 'education', 'Verified portfolio builder', 15, 28),
+  -- Travel & Mobility
+  ('TR01', 'travel', 'Group itinerary & voting', 20, 31),
+  ('TR02', 'travel', 'Fare comparison', 15, 32),
+  ('TR03', 'travel', 'Local discovery', 15, 33),
+  ('TR04', 'travel', 'Split trip expenses', 10, 34),
+  ('TR05', 'travel', 'Offline maps & ticket vault', 10, 35),
+  ('TR06', 'travel', 'Live transit alerts', 15, 36),
+  ('TR07', 'travel', 'Verified ride-share & safety', 20, 37),
+  ('TR08', 'travel', 'Weekend deal finder', 15, 38),
+  -- Healthcare & Wellness
+  ('HC01', 'healthcare', 'Appointment booking', 20, 41),
+  ('HC02', 'healthcare', 'Flexible habit tracker', 15, 42),
+  ('HC03', 'healthcare', 'Smart reminders', 15, 43),
+  ('HC04', 'healthcare', 'Guided micro-workouts', 10, 44),
+  ('HC05', 'healthcare', 'Encrypted report vault', 10, 45),
+  ('HC06', 'healthcare', 'Family care circle', 15, 46),
+  ('HC07', 'healthcare', 'Teleconsult quick-chat', 20, 47),
+  ('HC08', 'healthcare', 'Calm symptom & sleep log', 15, 48),
+  -- E-commerce & Marketplaces
+  ('MK01', 'marketplace', 'Buyer protection & escrow', 20, 51),
+  ('MK02', 'marketplace', 'Seller verification', 15, 52),
+  ('MK03', 'marketplace', 'Smart product listings', 15, 53),
+  ('MK04', 'marketplace', 'Instant price estimator', 10, 54),
+  ('MK05', 'marketplace', 'Safe local pickup zones', 10, 55),
+  ('MK06', 'marketplace', 'Anti-spam offer filter', 15, 56),
+  ('MK07', 'marketplace', 'Quality inspection badge', 20, 57),
+  ('MK08', 'marketplace', 'Fast dispute resolution', 15, 58),
+  -- Entertainment & Social Experiences
+  ('EN01', 'entertainment', 'Smart event discovery', 20, 61),
+  ('EN02', 'entertainment', 'Group planning & polls', 15, 62),
+  ('EN03', 'entertainment', 'Ticket booking & split pay', 15, 63),
+  ('EN04', 'entertainment', 'Verified vibe & host ratings', 10, 64),
+  ('EN05', 'entertainment', 'Smart calendar & reminders', 10, 65),
+  ('EN06', 'entertainment', 'Post-event communities', 15, 66),
+  ('EN07', 'entertainment', 'Safe ''Go-Together'' squads', 20, 67),
+  ('EN08', 'entertainment', 'Indie host boost & check-in', 15, 68);
 
--- Surprise events live only in the database so students cannot read them in advance.
+-- Industry-specific Round 4 surprise crises live ONLY in the database so students cannot see them in advance.
 -- Options are deliberately unranked: any of them can earn full marks if well argued.
-insert into public.surprise_events (code, title, scenario, response_options, sort_order) values
-('E01', 'The college refuses to share student information',
- 'Two weeks before launch, college management denies CampusMate access to student lists, roll numbers and timetable data because of privacy concerns.',
- '["Let students sign up themselves and pick their own courses","Delay the launch until the college agrees","Launch a public version with no personal data while negotiating","Narrow the product to features that need no college data"]', 1),
-('E02', 'Students find the app confusing',
- 'Beta testers say the home screen has too many buttons. Many first-year students close the app within a minute.',
- '["Test with a few students and remove clutter","Add a step-by-step tutorial","Show a different home screen for each year","Keep the design and wait for students to get used to it"]', 2),
-('E03', 'The canteen refuses to update its menu',
- 'Canteen staff say they are too busy to enter the daily menu or item availability into CampusMate.',
- '["Remove or postpone the canteen feature","Ask students to upload a photo of the menu board","Show only the fixed items that rarely change","Pay a student volunteer to update it"]', 3),
-('E04', 'Only one day remains before launch',
- 'Orientation Day has moved up. You have 24 hours, and only two of your features are fully working.',
- '["Launch only the working features","Launch the working features and mark the rest Coming Soon","Launch everything, bugs included","Skip Orientation Day and launch later"]', 4),
-('E05', 'Students download the app but do not use it',
- 'There were 3,000 downloads in week one, but 78% of students never opened CampusMate a second time.',
- '["Talk to students who stopped using it","Add reminders that give a reason to return","Partner with student clubs to bring activity into the app","Promote the app more to get new downloads"]', 5),
-('E06', 'A competing application launches',
- 'A rival student team launches UniBuddy with an attractive design and free pizza coupons. It gets 800 sign-ups in two days.',
- '["Focus on solving your main problem better than they do","Match their features","Run your own offers","Serve a group of students they ignore"]', 6),
-('E07', 'Students demand a new feature',
- 'A campus post asking for an anonymous confession feed inside CampusMate gets 400 votes overnight. It would take three weeks and need moderation.',
- '["Decline and explain why","Add it to a later version","Run a poll to understand the real need","Build it now"]', 7),
-('E08', 'College management requests a major change',
- 'The college will promote CampusMate only if every note and event is approved by a faculty member before it appears.',
- '["Negotiate a lighter approval process","Build the full approval workflow before launch","Launch without college support","Apply approval only to official announcements"]', 8);
+insert into public.surprise_events (code, topic, title, scenario, response_options, sort_order) values
+('EV_FOOD', 'food', 'A major restaurant partner withdraws',
+ 'One week before your big city relaunch, the top local restaurant group — representing 35% of your dinner orders — pulls out of SwiftBite over commission rates and demands exclusive perks.',
+ '["Onboard and spotlight independent local kitchens instead","Negotiate a lower short-term commission to keep them","Pivot the launch focus to neighborhood groceries and snacks","Delay the relaunch until you sign two replacement chains"]', 1),
+('EV_FINTECH', 'fintech', 'Users do not trust the app with financial information',
+ 'A viral social post warns young earners not to link bank accounts or grant SMS access to new finance apps. Overnight, 60% of PocketPulse signups abandon onboarding at the permissions screen.',
+ '["Launch a manual and offline-first mode requiring zero bank access","Publish a plain-English security audit and step-by-step data controls","Partner with a trusted bank or UPI brand to co-sign your security","Pause new signups to redesign onboarding around privacy first"]', 2),
+('EV_EDUCATION', 'education', 'A major content provider removes access to its learning material',
+ 'Ten days before exam and placement season, your biggest partner pulls 40% of SkillForge''s core video courses due to a licensing dispute, leaving enrolled learners with broken modules.',
+ '["Replace missing videos with curated free resources and hands-on mini-projects","Focus SkillForge on peer study pods, mentors, and skill projects instead of courses","Negotiate a temporary 60-day license extension at higher cost","Pause affected tracks and refund or credit impacted learners transparently"]', 3),
+('EV_TRAVEL', 'travel', 'A transport partner suddenly increases prices',
+ 'Right before a major long weekend, your primary intercity bus and shuttle partner hikes fares by 35%, making your flagship budget trips unaffordable for student groups.',
+ '["Switch recommendations to train + local ride-share combinations","Absorb part of the price hike as a limited-time group discount","Shift weekend discovery to closer, lower-cost local getaways","Keep the higher fares transparent and offer group cost-splitting tools"]', 4),
+('EV_HEALTHCARE', 'healthcare', 'Users are concerned about sharing personal health information',
+ 'News of a health-app data leak at a rival startup goes viral. CareLoop users flood support asking who sees their symptoms, prescriptions, and habit logs, and uninstalls jump 45%.',
+ '["Make all wellness features work anonymously with on-device storage only","Strip out medical history fields from onboarding and ask only when needed","Publish a strict no-ad, no-data-selling pledge with one-tap data deletion","Delay clinic integrations and focus purely on private daily habits for now"]', 5),
+('EV_MARKETPLACE', 'marketplace', 'Buyers report fake listings while sellers complain about verification',
+ 'A wave of scam listings hits TrustSwap over the weekend. When you tighten ID checks, genuine casual sellers complain that verification takes too long and threaten to move back to classifieds.',
+ '["Require strict verification only for high-value items and new accounts","Hold payments in escrow for unverified sellers instead of blocking listings","Temporarily freeze new listings for 48 hours to clean out scam accounts","Add fast 10-second live video proof for items while keeping signup light"]', 6),
+('EV_ENTERTAINMENT', 'entertainment', 'A flagship event gets cancelled after users have booked tickets',
+ 'Five hours before a sold-out Saturday indie concert, the venue cancels due to permit issues. 600 VibePass users — including 80 first-time Go-Together squads — are angry and demanding answers.',
+ '["Issue instant automatic refunds plus credit for a backup event tonight","Quickly partner with nearby clubs to host a replacement community meetup","Hold funds for 48 hours while trying to reschedule the original artist","Give users a clear choice between instant refund or VIP transfer to next week"]', 7);
 
 select public.create_workshop_session();

@@ -43,7 +43,7 @@ export const POST = teamRoute(async (req, teamId) => {
 
   // "Our own response" is always allowed alongside the offered options.
   const options = state.event ? [...state.event.options, "Our own response"] : [];
-  const errors = validateSubmission(round, payload, options);
+  const errors = validateSubmission(round, payload, options, state.team.topic);
   if (Object.keys(errors).length) throw new UserError("Some answers need more detail.", 422, errors);
 
   const p = cleanPayload(round, payload);
