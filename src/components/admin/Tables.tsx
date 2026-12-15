@@ -113,70 +113,50 @@ export function Leaderboard({ data }: { data: AdminDashboard }) {
     .sort((a, b) => (sort ? (b.rounds[sort - 1].score ?? -1) - (a.rounds[sort - 1].score ?? -1) : a.rank - b.rank));
 
   return (
-    <div className="space-y-4">
-      {data.topicWinners.length > 0 && (
-        <section className="card space-y-2.5">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-amber-300">Current Industry Leaders (Certificate Winners)</h2>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {data.topicWinners.map((w) => {
-              const t = getTopic(w.topic);
+    <section className="card space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <input className="input max-w-xs" placeholder="Search team" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <select className="input max-w-52" value={topicFilter} onChange={(e) => setTopicFilter(e.target.value)} aria-label="Filter by industry">
+          <option value="all">All industries</option>
+          {TOPICS.map((t) => <option key={t.id} value={t.id}>{t.emoji} {t.name}</option>)}
+        </select>
+        <select className="input max-w-44" value={sort} onChange={(e) => setSort(Number(e.target.value))} aria-label="Sort by">
+          {SORTS.map((s, i) => <option key={s} value={i}>Sort: {s}</option>)}
+        </select>
+        <select className="input max-w-44" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Evaluation status">
+          {["Any status", "Evaluated", "Pending", "Processing", "Needs review", "Failed"].map((s) => <option key={s}>{s}</option>)}
+        </select>
+        <a className="btn" href="/api/admin/export">Export CSV</a>
+        <span className="text-xs text-slate-500">Private. Do not project this screen.</span>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead>
+            <tr>{["Rank", "Team", "Industry", "Members", "R1 /20", "R2 /15", "R3 /20", "R4 /20", "R5 /25", "Total", "AI status"].map((h) => <th key={h} className={th}>{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {rows.map((t) => {
+              const [label, color] = evaluationStatus(t);
               return (
-                <div key={w.topic} className="rounded-xl border border-slate-700/60 bg-slate-950/50 p-2.5 text-xs">
-                  <p className="font-semibold text-slate-300">{t.emoji} {t.shortName}</p>
-                  <p className="mt-0.5 truncate text-sm font-bold text-white">{w.teamName}</p>
-                  <p className="text-sky-300">{w.total} / 100</p>
-                </div>
+                <tr key={t.id} className="border-t border-slate-800">
+                  <td className={`${td} font-bold`}>{t.rank}</td>
+                  <td className={td}>{teamLink(t)}{t.shortlisted && <span className="ml-1 text-amber-300" title="Shortlisted to present">★</span>}</td>
+                  <td className={td}><TopicBadge topic={t.topic} /></td>
+                  <td className={`${td} text-slate-400`}>{t.members.join(", ")}</td>
+                  {t.rounds.map((r, i) => (
+                    <td key={i} className={td} title={r.overridden ? "Instructor override" : undefined}>
+                      {r.score ?? (r.submitted ? <span className="text-amber-300">…</span> : "–")}{r.overridden && "*"}
+                    </td>
+                  ))}
+                  <td className={`${td} text-base font-bold`}>{t.total}</td>
+                  <td className={`${td} ${color}`}>{label}</td>
+                </tr>
               );
             })}
-          </div>
-        </section>
-      )}
-
-      <section className="card space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <input className="input max-w-xs" placeholder="Search team" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <select className="input max-w-52" value={topicFilter} onChange={(e) => setTopicFilter(e.target.value)} aria-label="Filter by industry">
-            <option value="all">All industries</option>
-            {TOPICS.map((t) => <option key={t.id} value={t.id}>{t.emoji} {t.name}</option>)}
-          </select>
-          <select className="input max-w-44" value={sort} onChange={(e) => setSort(Number(e.target.value))} aria-label="Sort by">
-            {SORTS.map((s, i) => <option key={s} value={i}>Sort: {s}</option>)}
-          </select>
-          <select className="input max-w-44" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Evaluation status">
-            {["Any status", "Evaluated", "Pending", "Processing", "Needs review", "Failed"].map((s) => <option key={s}>{s}</option>)}
-          </select>
-          <a className="btn" href="/api/admin/export">Export CSV</a>
-          <span className="text-xs text-slate-500">Private. Do not project this screen.</span>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr>{["Rank", "Team", "Industry", "Members", "R1 /20", "R2 /15", "R3 /20", "R4 /20", "R5 /25", "Total", "AI status"].map((h) => <th key={h} className={th}>{h}</th>)}</tr>
-            </thead>
-            <tbody>
-              {rows.map((t) => {
-                const [label, color] = evaluationStatus(t);
-                return (
-                  <tr key={t.id} className="border-t border-slate-800">
-                    <td className={`${td} font-bold`}>{t.rank}</td>
-                    <td className={td}>{teamLink(t)}{t.shortlisted && <span className="ml-1 text-amber-300" title="Shortlisted to present">★</span>}</td>
-                    <td className={td}><TopicBadge topic={t.topic} /></td>
-                    <td className={`${td} text-slate-400`}>{t.members.join(", ")}</td>
-                    {t.rounds.map((r, i) => (
-                      <td key={i} className={td} title={r.overridden ? "Instructor override" : undefined}>
-                        {r.score ?? (r.submitted ? <span className="text-amber-300">…</span> : "–")}{r.overridden && "*"}
-                      </td>
-                    ))}
-                    <td className={`${td} text-base font-bold`}>{t.total}</td>
-                    <td className={`${td} ${color}`}>{label}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <p className="text-xs text-slate-500">“…” = awaiting evaluation (not counted yet), “–” = not submitted, * = overridden. Ties: Round 5, then Rounds 1+2, then Round 4, then earlier final submission.</p>
-      </section>
-    </div>
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-slate-500">“…” = awaiting evaluation (not counted yet), “–” = not submitted, * = overridden. Ties: Round 5, then Rounds 1+2, then Round 4, then earlier final submission.</p>
+    </section>
   );
 }

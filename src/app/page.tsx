@@ -85,7 +85,7 @@ export default function Landing() {
           <li>Five rounds (20 / 15 / 20 / 20 / 25 = 100 points): Find the Problem, Understand Users, Build the Solution, Handle the Crisis, and Launch Your Product.</li>
           <li>Every decision needs clear reasoning. There is no single right answer — smart product thinking wins.</li>
           <li>Write in simple English. Spelling, grammar, and fancy jargon are not judged.</li>
-          <li>Blind competition: scores stay hidden until the end, when the Overall Top 3 and Industry Winners are revealed.</li>
+          <li>Blind competition: scores stay hidden until the end, when the Overall Top 3 champions are revealed.</li>
         </ul>
       </section>
 

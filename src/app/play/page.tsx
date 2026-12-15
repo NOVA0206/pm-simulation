@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, CheckCircle2, Hourglass, Lock, Trophy, Users } from "lucide-react";
+import { CheckCircle2, Hourglass, Lock, Trophy, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, ApiError, Timer, useLive } from "@/components/client";
@@ -60,30 +60,12 @@ function ResultsReport({ results, teamName }: { results: StudentResults; teamNam
                 );
               })}
             </div>
-            {results.ranking.topicWinners.length > 0 && (
-              <div className="border-t border-emerald-500/20 pt-3">
-                <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
-                  <Award className="h-4 w-4" /> Industry Winners
-                </p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {results.ranking.topicWinners.map((w) => {
-                    const t = getTopic(w.topic);
-                    return (
-                      <div key={w.topic} className="rounded-xl border border-slate-700/60 bg-slate-950/50 px-3 py-2 text-xs">
-                        <p className="font-semibold text-sky-300">{t.emoji} {t.awardTitle}</p>
-                        <p className="mt-0.5 text-slate-200"><strong>{w.teamName}</strong> · {w.total}/100</p>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
           </div>
         ) : (
           <div className="flex items-center gap-3 rounded-2xl border border-slate-700/80 bg-slate-950/60 p-4 text-sm text-slate-300">
             <Lock className="h-5 w-5 shrink-0 text-amber-400" />
             <p>
-              <strong>Rankings are hidden for now.</strong> You can review your team&apos;s scores and AI evaluation below — official rankings and industry winners will unlock automatically once your instructor reveals the Champions!
+              <strong>Rankings are hidden for now.</strong> You can review your team&apos;s scores and AI evaluation below — official rankings will unlock automatically once your instructor reveals the Champions!
             </p>
           </div>
         )}

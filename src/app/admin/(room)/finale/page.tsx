@@ -2,13 +2,13 @@
 
 import confetti from "canvas-confetti";
 import { motion, MotionConfig } from "framer-motion";
-import { Award, Trophy } from "lucide-react";
+import { Trophy } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ConfirmButton, useLive } from "@/components/client";
 import { useAdminAction } from "@/components/admin/useAdminAction";
 import { COMPETITION_NAME, COMPETITION_TAGLINE, getTopic } from "@/lib/content";
-import type { AdminDashboard, AdminTeamRow, TopicWinner } from "@/lib/types";
+import type { AdminDashboard, AdminTeamRow } from "@/lib/types";
 
 const PLACES = [
   { title: "PRODUCT CHAMPION", badge: "#1", height: "md:h-72", color: "from-amber-300 via-amber-400 to-orange-500", glow: "shadow-[0_0_50px_rgba(251,191,36,0.35)]", order: "md:order-2" },
@@ -16,7 +16,7 @@ const PLACES = [
   { title: "SECOND RUNNER-UP", badge: "#3", height: "md:h-44", color: "from-orange-400 to-orange-700", glow: "shadow-[0_0_30px_rgba(249,115,22,0.25)]", order: "md:order-3" },
 ];
 
-function Podium({ winners, topicWinners }: { winners: AdminTeamRow[]; topicWinners: TopicWinner[] }) {
+function Podium({ winners }: { winners: AdminTeamRow[] }) {
   // Reveal only places that actually exist, quickly & dramatically: 3rd -> 2nd -> 1st.
   const count = winners.length;
   const [revealedCount, setRevealedCount] = useState(0);
@@ -89,36 +89,6 @@ function Podium({ winners, topicWinners }: { winners: AdminTeamRow[]; topicWinne
           );
         })}
       </ol>
-
-      {revealedCount >= count && topicWinners.length > 0 && (
-        <motion.section
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35 }}
-          className="mt-12 text-left"
-        >
-          <h2 className="flex items-center justify-center gap-2 text-center text-xl font-extrabold text-amber-300">
-            <Award className="h-6 w-6" /> Industry Winners · Special Recognition
-          </h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {topicWinners.map((w) => {
-              const t = getTopic(w.topic);
-              return (
-                <div key={w.topic} className="rounded-2xl border border-slate-700/70 bg-slate-900/80 p-4">
-                  <p className="text-xs font-bold uppercase tracking-wider text-sky-300">
-                    {t.emoji} {t.awardTitle}
-                  </p>
-                  <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                    <h3 className="text-lg font-extrabold text-white">{w.teamName}</h3>
-                    <span className="font-mono text-sm font-bold text-amber-300">{w.total}/100</span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-slate-400">{w.members.join(" · ")}</p>
-                </div>
-              );
-            })}
-          </div>
-        </motion.section>
-      )}
     </MotionConfig>
   );
 }
@@ -135,7 +105,7 @@ export default function Finale() {
       <p className="eyebrow">{COMPETITION_NAME} · {COMPETITION_TAGLINE}</p>
       <h1 className="mt-2 text-4xl font-extrabold md:text-6xl">{revealed ? "Your Champions" : "The Grand Finale"}</h1>
       {revealed ? (
-        <Podium winners={data.teams.slice(0, 3)} topicWinners={data.topicWinners} />
+        <Podium winners={data.teams.slice(0, 3)} />
       ) : (
         <div className="mt-10 space-y-4">
           <ConfirmButton className="btn btn-primary px-10 py-5 text-2xl" confirmText="Click again to reveal" disabled={busy || !data.teams.length} onConfirm={() => run("/api/admin/control", { action: "reveal_winners" })}>
